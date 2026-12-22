@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>專案表唯讀查詢系統（第 1 列品牌 / 第 3 列型號 / I 欄資費）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --border: #e5e7eb;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --badge-bg: #f3f4f6;
+      --band-a: #f8fafc;
+      --band-b: #eef4ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .status-bar {
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .status-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .status-warn { background: var(--warn-bg); color: var(--warn-text); }
+
+    .container {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .config-card, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .row-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"], select, button {
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+
+    input[type="text"] {
+      flex: 1 1 260px;
+      min-width: 200px;
+    }
+
+    select {
+      min-width: 155px;
+      background: #fff;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+
+    button:hover { opacity: 0.92; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: #e5e7eb;
+      color: #374151;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .device-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+
+    .device-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+      margin-bottom: 10px;
+    }
+
+    .brand-tag {
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .plan-source-tag {
+      display: inline-block;
+      margin-top: 4px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .meta-muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    ul.quote-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    ul.quote-list li.quote-item {
+      margin: 3px 0;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+    }
+
+    ul.quote-list li.band-a {
+      background: var(--band-a);
+      border-left-color: #cbd5e1;
+    }
+
+    ul.quote-list li.band-b {
+      background: var(--band-b);
+      border-left-color: #93c5fd;
+    }
+
+    .price-highlight {
+      font-weight: 700;
+      color: #b91c1c;
+    }
+
+    .price-black-bold {
+      font-weight: 700;
+      color: #111827;
+      font-size: 15px;
+    }
+
+    .spread-badge {
+      display: inline-block;
+      background: #ffffff;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+      font-size: 12px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      margin-left: 6px;
+    }
+
+    .spread-table-value {
+      display: inline-block;
+      font-size: 16px;
+      font-weight: 800;
+      color: #dc2626;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 2px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.2px;
+    }
+
+    .spread-negative {
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    .spread-table-negative {
+      font-style: italic;
+    }
+
+    .best-badge {
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+
+    /* 總表表頭凍結 + 高對比分類欄 + 資費欄窄化 + 手機/平板/手錶/商品等寬 */
+    .matrix-table {
+      width: 100%;
+      table-layout: fixed;
+      overflow: visible;
+    }
+
+    .matrix-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      border-color: #1d4ed8;
+      box-shadow: 0 3px 0 #1d4ed8, 0 6px 12px rgba(15, 23, 42, 0.14);
+    }
+
+    .matrix-table thead th.cat-col {
+      background: #1e3a8a;
+      color: #ffffff;
+      border-left: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .matrix-table th.fee-col,
+    .matrix-table td.fee-cell {
+      width: 105px;
+      min-width: 105px;
+      max-width: 105px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .matrix-table th.fee-col {
+      background: #0f172a;
+      color: #fff;
+      line-height: 1.45;
+    }
+
+    .matrix-table thead th.fee-col {
+      z-index: 25;
+      left: 0;
+      background: #0f172a;
+      border-color: #334155;
+    }
+
+    .matrix-table th.cat-col,
+    .matrix-table td.cat-cell {
+      width: calc((100% - 105px) / 4);
+      word-break: break-word;
+    }
+
+    .matrix-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .matrix-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+    }
+
+    .matrix-name-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .plan-chip {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      white-space: nowrap;
+    }
+
+    .matrix-name {
+      color: #1f2937;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .matrix-price {
+      color: #dc2626;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .matrix-price-neg {
+      font-style: italic;
+    }
+
+    .empty-box {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 1px dashed #d1d5db;
+    }
+
+    #scrollTopBtn {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 999;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.45);
+      color: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease, visibility 0.2s ease;
+    }
+
+    #scrollTopBtn.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    #scrollTopBtn:hover {
+      background: rgba(29, 78, 216, 0.88);
+      color: #fff;
+      opacity: 1;
+    }
+
+    #scrollTopBtn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>專案表唯讀查詢系統（第 1 列品牌 / 第 3 列型號 / I 欄資費）</h1>
+    <div id="statusBadge" class="status-bar status-warn">正在連線 Apps Script...</div>
+  </header>
+
+  <div class="container">
+    <div class="config-card">
+      <div class="row-flex">
+        <input
+          id="gasUrlInput"
+          type="text"
+          value="https://script.google.com/macros/s/AKfycby1ARpor60jJw9iKewgtRqjICuYYvz0INGpwDEr6Q6gSjasqKkD2NQkDS6INIwFTQo4/exec"
+          placeholder="貼上 Apps Script 網頁應用程式網址（https://script.google.com/macros/s/.../exec）"
+        />
+        <button id="connectBtn" type="button">重新讀取「專案表」</button>
+        <button id="resetDefaultUrlBtn" class="secondary" type="button">還原預設網址</button>
+      </div>
+      <div class="meta-muted" style="margin-top: 8px;">
+        唯讀連線：只透過 JSONP 呼叫 <code>doGet</code> 讀取「專案表」與「工作表2」顯示值，不會修改任何雲端資料。
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabDevice" type="button">一鍵查指定機款價格</button>
+      <button class="tab-btn" data-tab="tabBestDeal" type="button">一鍵找指定專案最划算機款</button>
+      <button class="tab-btn" data-tab="tabSheet2" type="button">總表</button>
+    </div>
+
+    <section id="tabDevice" class="panel tab-content active">
+      <div class="row-flex">
+        <input
+          id="deviceKeywordInput"
+          type="text"
+          placeholder="搜尋機款（僅比對第 3 列 3:3 型號名稱，例如：IP16、S26）"
+        />
+        <select id="feeFilterSelect">
+          <option value="">全部資費金額</option>
+        </select>
+        <button id="resetDeviceBtn" class="secondary" type="button">重設條件</button>
+      </div>
+      <div class="meta-muted" style="margin-top: 8px;">
+        資費篩選僅依資費金額數字（如 599、799、999），不拆期數或方案細項；篩選後僅顯示有專案價的方案，並依不同資費金額錯落底色。
+      </div>
+      <div id="deviceResults" style="margin-top: 14px;">
+        <div class="empty-box">正在載入「專案表」資料...</div>
+      </div>
+    </section>
+
+    <section id="tabBestDeal" class="panel tab-content">
+      <div class="row-flex">
+        <select id="bestFeeSelect">
+          <option value="">請選擇資費</option>
+        </select>
+        <select id="bestTermSelect">
+          <option value="">全部期數</option>
+        </select>
+        <select id="planTypeSelect">
+          <option value="">全部專案別</option>
+        </select>
+        <select id="brandFilterSelect">
+          <option value="">全部分類（1:1 品牌）</option>
+        </select>
+        <select id="sortModeSelect">
+          <option value="spreadDesc" selected>換算價差由高到低（最划算）</option>
+          <option value="spreadAsc">換算價差由低到高</option>
+          <option value="priceAsc">專案價由低到高</option>
+        </select>
+        <button id="resetBestBtn" class="secondary" type="button">重設條件</button>
+      </div>
+      <div class="meta-muted" style="margin-top: 8px;">
+        依「資費 → 期數 → 專案別（可不篩）→ 品牌」逐步篩選，並在專案價下方標示實際是哪個案子呈現的價格。
+      </div>
+      <div id="bestDealResults" style="margin-top: 14px;">
+        <div class="empty-box">正在載入「專案表」資料...</div>
+      </div>
+    </section>
+
+    <section id="tabSheet2" class="panel tab-content">
+      <div class="row-flex">
+        <input
+          id="sheet2FeeKeyword"
+          type="text"
+          placeholder="只篩選資費（例如：599、799、999、1399）"
+        />
+        <label class="meta-muted" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input id="sheet2OnlyNonEmpty" type="checkbox" checked />
+          只顯示有項目的資費列
+        </label>
+        <button id="resetSheet2Btn" class="secondary" type="button">重設條件</button>
+      </div>
+      <div class="meta-muted" style="margin-top: 8px;">
+        左列顯示資費（如 599(48)、999(30)），右邊品名旁標示方案，並依金額由高至低排列。
+      </div>
+      <div id="sheet2Results" style="margin-top: 14px;">
+        <div class="empty-box">正在載入「工作表2」資料...</div>
+      </div>
+    </section>
+  </div>
+
+  <button id="scrollTopBtn" type="button" title="回到最上方" aria-label="回到最上方">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 19V5" />
+      <path d="M6 11l6-6 6 6" />
+    </svg>
+  </button>
+
+  <script>
+    const DEFAULT_GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby1ARpor60jJw9iKewgtRqjICuYYvz0INGpwDEr6Q6gSjasqKkD2NQkDS6INIwFTQo4/exec';
+    const STORAGE_KEY = 'project_sheet_gas_url_v1';
+
+    let parsedModels = [];
+    let allPlanNames = [];
+    let rawSheet2Rows = [];
+
+    function setStatus(text, isOk = false) {
+      const el = document.getElementById('statusBadge');
+      el.textContent = text;
+      el.className = 'status-bar ' + (isOk ? 'status-ok' : 'status-warn');
+    }
+
+    function getActiveGasUrl() {
+      const inputVal = document.getElementById('gasUrlInput').value.trim();
+      if (inputVal) return inputVal;
+      return DEFAULT_GAS_WEB_APP_URL;
+    }
+
+    function extractPlanFee(rawPlanText) {
+      const match = String(rawPlanText || '').match(/\b(\d{3,4})\b/);
+      return match ? match[1] : '';
+    }
+
+    function extractFeeGroup(rawPlanText) {
+      const text = String(rawPlanText || '').trim();
+      const fee = extractPlanFee(text);
+      if (!fee) return text;
+      return /4G/i.test(text) ? `4G-${fee}` : fee;
+    }
+
+    function extractTerm(rawPlanText) {
+      const match = String(rawPlanText || '').match(/\((\d{2})\)/);
+      return match ? match[1] : '';
+    }
+
+    function extractPlanType(rawPlanText) {
+      const text = String(rawPlanText || '').trim();
+      const afterTerm = text.replace(/^.*?\(\d{2}\)\s*/, '').trim();
+      if (!afterTerm) return '一般案';
+      return afterTerm;
+    }
+
+    function getPlanGroupKey(rawPlanText) {
+      const text = String(rawPlanText || '').trim();
+      const fee = extractPlanFee(text);
+      const has4G = /4G/i.test(text);
+      if (fee) return (has4G ? '4G-' : '') + fee;
+      return text.replace(/\([^)]*\)/g, '').trim() || text;
+    }
+
+    function parseNumericValue(str) {
+      const cleaned = String(str || '').replace(/[,$\s元]/g, '');
+      const num = Number(cleaned);
+      return Number.isFinite(num) && cleaned !== '' ? num : null;
+    }
+
+    function isValidProjectPrice(priceText) {
+      const text = String(priceText || '').trim();
+      if (!text) return false;
+      if (text.includes('無專案價')) return false;
+      return true;
+    }
+
+    function parseProjectSheet(rows) {
+      if (!Array.isArray(rows) || rows.length < 4) {
+        return { models: [], plans: [] };
+      }
+
+      const COL_I = 8;
+      const COL_J = 9;
+      const START_MODEL_COL = 10;
+
+      const row1Brand = rows[0] || [];
+      const row3Model = rows[2] || [];
+      const row4Cost  = rows[3] || [];
+
+      const maxCols = Math.max(row1Brand.length, row3Model.length, row4Cost.length);
+
+      const brands = [];
+      let currentBrand = '';
+      for (let c = 0; c < maxCols; c++) {
+        const bVal = String(row1Brand[c] || '').trim();
+        if (bVal) currentBrand = bVal;
+        brands[c] = currentBrand;
+      }
+
+      const models = [];
+      for (let c = START_MODEL_COL; c < maxCols; c++) {
+        const modelName = String(row3Model[c] || '').trim();
+        if (!modelName) continue;
+        models.push({
+          colIndex: c,
+          brand: brands[c] || '未分類',
+          modelName,
+          storeCost: String(row4Cost[c] || '').trim(),
+          quotes: []
+        });
+      }
+
+      let currentPlan = '';
+      const planSet = new Set();
+
+      for (let r = 4; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const iVal = String(row[COL_I] || '').trim();
+        if (iVal) {
+          currentPlan = iVal;
+          planSet.add(currentPlan);
+        }
+
+        const jVal = String(row[COL_J] || '').trim();
+        if (jVal.includes('專案價') && currentPlan) {
+          const nextRow = rows[r + 1] || [];
+          const nextJVal = String(nextRow[COL_J] || '').trim();
+          const hasSpreadRow = !nextJVal.includes('專案價') && nextRow.length > 0;
+
+          models.forEach((m) => {
+            const rawPrice = String(row[m.colIndex] || '').trim();
+            if (!isValidProjectPrice(rawPrice)) return;
+
+            const spreadText = hasSpreadRow ? String(nextRow[m.colIndex] || '').trim() : '';
+            m.quotes.push({
+              planText: currentPlan,
+              feeGroup: extractFeeGroup(currentPlan),
+              term: extractTerm(currentPlan),
+              planType: extractPlanType(currentPlan),
+              planFee: extractPlanFee(currentPlan),
+              groupKey: getPlanGroupKey(currentPlan),
+              priceText: rawPrice,
+              priceNum: parseNumericValue(rawPrice),
+              spreadText,
+              spreadNum: parseNumericValue(spreadText)
+            });
+          });
+        }
+      }
+
+      return {
+        models,
+        plans: Array.from(planSet)
+      };
+    }
+
+    function compareFeeGroups(a, b) {
+      const parseFg = (g) => {
+        const is4G = /^4G-/i.test(g) ? 1 : 0;
+        const m = String(g).match(/(\d{3,4})/);
+        const num = m ? Number(m[1]) : 999999;
+        return { is4G, num, raw: String(g) };
+      };
+      const pa = parseFg(a);
+      const pb = parseFg(b);
+      if (pa.is4G !== pb.is4G) return pa.is4G - pb.is4G;
+      if (pa.num !== pb.num) return pa.num - pb.num;
+      return pa.raw.localeCompare(pb.raw, 'zh-Hant');
+    }
+
+    function populateTermOptions(preserveTerm) {
+      const selectedFeeGroup = document.getElementById('bestFeeSelect').value;
+      const termSet = new Set();
+
+      parsedModels.forEach((m) => {
+        m.quotes.forEach((q) => {
+          if (!q.term) return;
+          if (selectedFeeGroup && q.feeGroup !== selectedFeeGroup) return;
+          termSet.add(q.term);
+        });
+      });
+
+      const sortedTerms = Array.from(termSet).sort((a, b) => Number(a) - Number(b));
+      const termSelect = document.getElementById('bestTermSelect');
+      termSelect.innerHTML = '<option value="">全部期數</option>' +
+        sortedTerms.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)} 期</option>`).join('');
+
+      termSelect.value = (preserveTerm && sortedTerms.includes(preserveTerm)) ? preserveTerm : '';
+    }
+
+    function populatePlanTypeOptions(preserveType) {
+      const selectedFeeGroup = document.getElementById('bestFeeSelect').value;
+      const selectedTerm = document.getElementById('bestTermSelect').value;
+      const typeSet = new Set();
+
+      parsedModels.forEach((m) => {
+        m.quotes.forEach((q) => {
+          if (selectedFeeGroup && q.feeGroup !== selectedFeeGroup) return;
+          if (selectedTerm && q.term !== selectedTerm) return;
+          typeSet.add(q.planType || '一般案');
+        });
+      });
+
+      const preferredOrder = ['一般案', '節節', '步步', '平板案', '手錶案'];
+      const sortedTypes = Array.from(typeSet).sort((a, b) => {
+        const ia = preferredOrder.indexOf(a);
+        const ib = preferredOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b, 'zh-Hant');
+      });
+
+      const typeSelect = document.getElementById('planTypeSelect');
+      typeSelect.innerHTML = '<option value="">全部專案別</option>' +
+        sortedTypes.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+
+      typeSelect.value = (preserveType && sortedTypes.includes(preserveType)) ? preserveType : '';
+    }
+
+    function populateFilters() {
+      const feeSet = new Set();
+      const feeGroupSet = new Set();
+
+      parsedModels.forEach((m) => {
+        m.quotes.forEach((q) => {
+          if (q.planFee) feeSet.add(Number(q.planFee));
+          if (q.feeGroup) feeGroupSet.add(q.feeGroup);
+        });
+      });
+
+      const sortedFees = Array.from(feeSet).sort((a, b) => a - b);
+      const feeSelect = document.getElementById('feeFilterSelect');
+      feeSelect.innerHTML = '<option value="">全部資費金額</option>' +
+        sortedFees.map((fee) => `<option value="${fee}">${fee}</option>`).join('');
+
+      const sortedFeeGroups = Array.from(feeGroupSet).sort(compareFeeGroups);
+      const bestFeeSelect = document.getElementById('bestFeeSelect');
+      const prevFeeGroup = bestFeeSelect.value;
+      const prevTerm = document.getElementById('bestTermSelect').value;
+      const prevType = document.getElementById('planTypeSelect').value;
+
+      bestFeeSelect.innerHTML = '<option value="">請選擇資費</option>' +
+        sortedFeeGroups.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      bestFeeSelect.value = (prevFeeGroup && sortedFeeGroups.includes(prevFeeGroup)) ? prevFeeGroup : '';
+
+      populateTermOptions(prevTerm);
+      populatePlanTypeOptions(prevType);
+
+      const brandSet = new Set(parsedModels.map((m) => m.brand).filter(Boolean));
+      const brandSelect = document.getElementById('brandFilterSelect');
+      const prevBrand = brandSelect.value;
+      brandSelect.innerHTML = '<option value="">全部分類（1:1 品牌）</option>' +
+        Array.from(brandSet).map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      if (prevBrand && brandSet.has(prevBrand)) {
+        brandSelect.value = prevBrand;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderDeviceSearch() {
+      const keyword = document.getElementById('deviceKeywordInput').value.trim().toLowerCase();
+      const selectedFee = document.getElementById('feeFilterSelect').value;
+      const container = document.getElementById('deviceResults');
+
+      if (!parsedModels.length) {
+        container.innerHTML = '<div class="empty-box">尚無已載入的機款資料。</div>';
+        return;
+      }
+
+      const matched = parsedModels.filter((m) =>
+        !keyword || m.modelName.toLowerCase().includes(keyword)
+      );
+
+      if (!matched.length) {
+        container.innerHTML = `<div class="empty-box">第 3 列型號名稱中找不到包含「${escapeHtml(keyword)}」的機款。</div>`;
+        return;
+      }
+
+      container.innerHTML = matched.map((m) => {
+        const filteredQuotes = m.quotes.filter((q) =>
+          isValidProjectPrice(q.priceText) && (!selectedFee || q.planFee === selectedFee)
+        );
+
+        let lastGroupKey = null;
+        let bandIndex = -1;
+
+        const listItems = filteredQuotes.length
+          ? filteredQuotes.map((q) => {
+              if (q.groupKey !== lastGroupKey) {
+                lastGroupKey = q.groupKey;
+                bandIndex += 1;
+              }
+              const bandClass = bandIndex % 2 === 0 ? 'band-a' : 'band-b';
+              const isNegativeSpread = q.spreadNum !== null && q.spreadNum < 0;
+              const spreadHtml = q.spreadText
+                ? `<span class="spread-badge ${isNegativeSpread ? 'spread-negative' : ''}">換算價差：${escapeHtml(q.spreadText)}</span>`
+                : '';
+              return `<li class="quote-item ${bandClass}">
+                <strong>${escapeHtml(q.planText)}</strong>：
+                專案價 <span class="price-highlight">${escapeHtml(q.priceText)}</span>
+                ${spreadHtml}
+              </li>`;
+            }).join('')
+          : '<li class="meta-muted">此篩選條件下無有專案價的方案</li>';
+
+        return `
+          <div class="device-card">
+            <div class="device-header">
+              <div>
+                <span class="brand-tag">${escapeHtml(m.brand)}</span>
+                <strong style="font-size: 16px;">${escapeHtml(m.modelName)}</strong>
+              </div>
+              <div class="meta-muted">
+                門市成本（4:4）：<strong>${escapeHtml(m.storeCost || '-')}</strong>
+              </div>
+            </div>
+            <ul class="quote-list">${listItems}</ul>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBestDeals() {
+      const feeGroup = document.getElementById('bestFeeSelect').value;
+      const term = document.getElementById('bestTermSelect').value;
+      const planType = document.getElementById('planTypeSelect').value;
+      const brandName = document.getElementById('brandFilterSelect').value;
+      const sortMode = document.getElementById('sortModeSelect').value;
+      const container = document.getElementById('bestDealResults');
+
+      if (!parsedModels.length) {
+        container.innerHTML = '<div class="empty-box">尚無已載入的機款資料。</div>';
+        return;
+      }
+
+      if (!feeGroup && !term && !planType) {
+        container.innerHTML = '<div class="empty-box">請先選擇資費、期數或專案別。</div>';
+        return;
+      }
+
+      const rows = [];
+      const sourceSet = new Set();
+
+      parsedModels.forEach((m) => {
+        if (brandName && m.brand !== brandName) return;
+        const matchedQuotes = m.quotes.filter((q) => {
+          if (!isValidProjectPrice(q.priceText)) return false;
+          if (feeGroup && q.feeGroup !== feeGroup) return false;
+          if (term && q.term !== term) return false;
+          if (planType && q.planType !== planType) return false;
+          return true;
+        });
+
+        matchedQuotes.forEach((quote) => {
+          sourceSet.add(quote.planText);
+          rows.push({
+            brand: m.brand,
+            modelName: m.modelName,
+            storeCost: m.storeCost,
+            planText: quote.planText,
+            priceText: quote.priceText,
+            priceNum: quote.priceNum,
+            spreadText: quote.spreadText,
+            spreadNum: quote.spreadNum
+          });
+        });
+      });
+
+      if (!rows.length) {
+        container.innerHTML = `<div class="empty-box">此篩選條件下沒有可比較的專案價機款。</div>`;
+        return;
+      }
+
+      const maxSpread = rows.reduce((max, item) => {
+        if (item.spreadNum === null) return max;
+        return max === null || item.spreadNum > max ? item.spreadNum : max;
+      }, null);
+
+      rows.sort((a, b) => {
+        if (sortMode === 'spreadDesc') {
+          const av = a.spreadNum ?? Number.NEGATIVE_INFINITY;
+          const bv = b.spreadNum ?? Number.NEGATIVE_INFINITY;
+          if (bv !== av) return bv - av;
+          return (a.priceNum ?? Number.POSITIVE_INFINITY) - (b.priceNum ?? Number.POSITIVE_INFINITY);
+        }
+        if (sortMode === 'spreadAsc') {
+          const av = a.spreadNum ?? Number.POSITIVE_INFINITY;
+          const bv = b.spreadNum ?? Number.POSITIVE_INFINITY;
+          if (av !== bv) return av - bv;
+          return (a.priceNum ?? Number.POSITIVE_INFINITY) - (b.priceNum ?? Number.POSITIVE_INFINITY);
+        }
+        if (sortMode === 'priceAsc') {
+          const av = a.priceNum ?? Number.POSITIVE_INFINITY;
+          const bv = b.priceNum ?? Number.POSITIVE_INFINITY;
+          if (av !== bv) return av - bv;
+          return (b.spreadNum ?? Number.NEGATIVE_INFINITY) - (a.spreadNum ?? Number.NEGATIVE_INFINITY);
+        }
+        return 0;
+      });
+
+      const tableRows = rows.map((item, idx) => {
+        const isTrueBest = maxSpread !== null && item.spreadNum === maxSpread;
+        const bestTag = isTrueBest ? '<span class="best-badge">最划算 #1</span>' : '';
+        const isNegativeSpread = item.spreadNum !== null && item.spreadNum < 0;
+        const spreadCell = item.spreadText
+          ? `<span class="spread-table-value ${isNegativeSpread ? 'spread-table-negative' : ''}">${escapeHtml(item.spreadText)}</span>`
+          : '-';
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><span class="brand-tag">${escapeHtml(item.brand)}</span></td>
+            <td><strong>${escapeHtml(item.modelName)}</strong>${bestTag}</td>
+            <td>
+              <div class="price-black-bold">${escapeHtml(item.priceText)}</div>
+              <div class="plan-source-tag">${escapeHtml(item.planText)}</div>
+            </td>
+            <td>${spreadCell}</td>
+            <td>${escapeHtml(item.storeCost || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const filterLabel = [
+        feeGroup ? `資費 ${feeGroup}` : '全部資費',
+        term ? `${term} 期` : '全部期數',
+        planType ? `專案別 ${planType}` : '全部專案別',
+        brandName || '全部分類'
+      ].join(' / ');
+      const sourcesSummary = Array.from(sourceSet).join('、');
+
+      container.innerHTML = `
+        <div class="meta-muted">
+          篩選：<strong>${escapeHtml(filterLabel)}</strong>｜共 ${rows.length} 筆機型方案（最划算 #1 僅標示換算價差最高者）
+          <br />包含案別：${escapeHtml(sourcesSummary)}
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 56px;">排序</th>
+              <th>1:1 品牌</th>
+              <th>3:3 型號</th>
+              <th>專案價 / 案別</th>
+              <th>換算價差</th>
+              <th>門市成本</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      `;
+    }
+
+    function normalizeCategoryName(rawCat) {
+      const t = String(rawCat || '').trim();
+      if (t.includes('手機')) return '手機';
+      if (t.includes('平板')) return '平板';
+      if (t.includes('手錶')) return '手錶';
+      if (t.includes('商品')) return '商品';
+      return '';
+    }
+
+    function extractFeeMergeKey(feeLabel) {
+      const text = String(feeLabel || '').trim();
+      const is4G = /^4G-/i.test(text);
+      const m = text.match(/(\d{3,4})\s*\((\d{2})\)/);
+      if (m) return `${is4G ? '4G-' : ''}${m[1]}(${m[2]})`;
+      return text;
+    }
+
+    function extractPlanBadgeLabel(feeLabel, categoryName) {
+      const text = String(feeLabel || '').trim();
+      const tags = [];
+      if (/^4G-/i.test(text)) tags.push('4G');
+      if (text.includes('步步')) tags.push('步步');
+      if (text.includes('節節')) tags.push('節節');
+      if (text.includes('手錶')) tags.push('手錶');
+      if (text.includes('平板')) tags.push('平板');
+      if (text.includes('兒童')) tags.push('兒童');
+      if (text.includes('好朋友')) tags.push('好朋友');
+      if (text.includes('新朋友')) tags.push('新朋友');
+
+      if (!tags.length) {
+        const afterTerm = text.replace(/^.*?\(\d{2}\)\s*/, '').trim();
+        if (afterTerm) tags.push(afterTerm);
+      }
+      if (!tags.length && categoryName && (categoryName === '手錶' || categoryName === '平板')) {
+        tags.push(categoryName);
+      }
+      return tags.join('/');
+    }
+
+    function splitCellForDisplay(rawCell) {
+      const text = String(rawCell || '').replace(/\s+/g, ' ').trim();
+      if (!text) return null;
+      const match = text.match(/^(.*?)[：:\s]+(-?\d[\d,]*元)$/);
+      if (match && match[1].trim()) {
+        const name = match[1].trim();
+        const price = match[2].trim();
+        const num = parseNumericValue(price);
+        return { name, price, priceNum: num, isNegative: num !== null && num < 0 };
+      }
+      return { name: text, price: '', priceNum: null, isNegative: false };
+    }
+
+    function renderSheet2Summary() {
+      const container = document.getElementById('sheet2Results');
+      const feeKw = document.getElementById('sheet2FeeKeyword').value.trim().toLowerCase();
+      const onlyNonEmpty = document.getElementById('sheet2OnlyNonEmpty').checked;
+
+      if (!Array.isArray(rawSheet2Rows) || rawSheet2Rows.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box">
+            尚未收到 <code>sheet2Rows</code>（精算表 新版 → 工作表2）。<br />
+            請確認 Apps Script 已按「建立新版本」部署，再點上方「重新讀取『專案表』」。
+          </div>
+        `;
+        return;
+      }
+
+      const categories = ['手機', '平板', '手錶', '商品'];
+      const matrix = new Map();
+
+      function ensureGroupRow(mergeKey) {
+        if (!matrix.has(mergeKey)) {
+          matrix.set(mergeKey, {
+            mergeKey,
+            feeLabels: [],
+            buckets: { 手機: [], 平板: [], 手錶: [], 商品: [] }
+          });
+        }
+        return matrix.get(mergeKey);
+      }
+
+      let headerRowIndex = -1;
+      const colCategoryMap = {};
+      for (let r = 0; r < Math.min(5, rawSheet2Rows.length); r++) {
+        const row = rawSheet2Rows[r] || [];
+        let currentCat = '';
+        let count = 0;
+        for (let c = 1; c < row.length; c++) {
+          const detected = normalizeCategoryName(row[c]);
+          if (detected) currentCat = detected;
+          if (currentCat) {
+            colCategoryMap[c] = currentCat;
+            count += 1;
+          }
+        }
+        if (count >= 2) {
+          headerRowIndex = r;
+          break;
+        }
+      }
+
+      const startRow = headerRowIndex !== -1 ? headerRowIndex + 1 : 1;
+
+      for (let r = startRow; r < rawSheet2Rows.length; r++) {
+        const row = rawSheet2Rows[r] || [];
+        const feeLabel = String(row[0] || '').trim();
+        if (!feeLabel) continue;
+
+        const mergeKey = extractFeeMergeKey(feeLabel);
+        const group = ensureGroupRow(mergeKey);
+        if (!group.feeLabels.includes(feeLabel)) {
+          group.feeLabels.push(feeLabel);
+        }
+
+        const maxCol = Math.min(row.length - 1, 24);
+        for (let c = 1; c <= maxCol; c++) {
+          const cat = colCategoryMap[c];
+          if (!cat) continue;
+          const cellVal = String(row[c] || '').trim();
+          if (!cellVal) continue;
+          const entry = splitCellForDisplay(cellVal);
+          if (!entry) continue;
+          const badge = extractPlanBadgeLabel(feeLabel, cat);
+          group.buckets[cat].push({
+            ...entry,
+            planBadge: badge
+          });
+        }
+      }
+
+      const groups = Array.from(matrix.values()).sort((a, b) => compareFeeGroups(a.mergeKey, b.mergeKey));
+      const filteredGroups = groups.filter((group) => {
+        const totalItems = categories.reduce((sum, c) => sum + group.buckets[c].length, 0);
+        if (onlyNonEmpty && totalItems === 0) return false;
+        if (!feeKw) return true;
+        const mergedLabel = group.feeLabels.join('=').toLowerCase();
+        return group.mergeKey.toLowerCase().includes(feeKw) || mergedLabel.includes(feeKw);
+      });
+
+      if (!filteredGroups.length) {
+        container.innerHTML = '<div class="empty-box">找不到符合該資費的「總表」資料。</div>';
+        return;
+      }
+
+      const bodyHtml = filteredGroups.map((group) => {
+        const cellsHtml = categories.map((cat) => {
+          const list = (group.buckets[cat] || []).slice().sort((a, b) => {
+            const av = a.priceNum ?? Number.NEGATIVE_INFINITY;
+            const bv = b.priceNum ?? Number.NEGATIVE_INFINITY;
+            if (bv !== av) return bv - av;
+            return a.name.localeCompare(b.name, 'zh-Hant');
+          });
+          if (!list.length) return '<td class="cat-cell"><span class="meta-muted">-</span></td>';
+          const itemsHtml = list.map((entry) => {
+            const chipHtml = entry.planBadge
+              ? `<span class="plan-chip">${escapeHtml(entry.planBadge)}</span>`
+              : '';
+            const priceHtml = entry.price
+              ? `<span class="matrix-price ${entry.isNegative ? 'matrix-price-neg' : ''}">${escapeHtml(entry.price)}</span>`
+              : '';
+            return `<div class="matrix-item">
+              <div class="matrix-name-wrap">${chipHtml}<span class="matrix-name">${escapeHtml(entry.name)}</span></div>
+              ${priceHtml}
+            </div>`;
+          }).join('');
+          return `<td class="cat-cell"><div class="matrix-list">${itemsHtml}</div></td>`;
+        }).join('');
+
+        return `
+          <tr>
+            <th class="fee-col fee-cell" title="${escapeHtml(group.mergeKey)}">${escapeHtml(group.mergeKey)}</th>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="meta-muted">共 ${filteredGroups.length} 組資費列（各格依金額由高至低排列）</div>
+        <table class="matrix-table">
+          <colgroup>
+            <col style="width: 105px;" />
+            <col />
+            <col />
+            <col />
+            <col />
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="fee-col">資費</th>
+              <th class="cat-col">手機</th>
+              <th class="cat-col">平板</th>
+              <th class="cat-col">手錶</th>
+              <th class="cat-col">商品</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function fetchSheetViaJsonp(customUrl) {
+      const url = (customUrl || getActiveGasUrl()).trim();
+      if (!url) {
+        setStatus('請先填入有效的 Apps Script /exec 網址', false);
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY, url);
+      setStatus('正在讀取「專案表」資料...', false);
+
+      const cbName = 'onProjectSheetLoaded_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const scriptEl = document.createElement('script');
+
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) {}
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+      };
+
+      window[cbName] = function (res) {
+        cleanup();
+        if (!res || !res.ok) {
+          setStatus('讀取失敗：' + (res && res.error ? res.error : '回傳資料異常'), false);
+          return;
+        }
+
+        const result = parseProjectSheet(res.rows || []);
+        parsedModels = result.models;
+        allPlanNames = result.plans;
+        rawSheet2Rows = Array.isArray(res.sheet2Rows) ? res.sheet2Rows : [];
+
+        setStatus(
+          `已連線「${res.sheetName}」｜${res.rowCount} 列 × ${res.colCount} 欄｜K3：${res.k3Check || '空白'}｜機款 ${parsedModels.length} 筆`,
+          true
+        );
+
+        populateFilters();
+        renderDeviceSearch();
+        renderBestDeals();
+        renderSheet2Summary();
+      };
+
+      scriptEl.onerror = function () {
+        cleanup();
+        setStatus('連線失敗，請確認 Apps Script 部署權限已設為「所有人」且網址為 /exec', false);
+      };
+
+      const sep = url.includes('?') ? '&' : '?';
+      scriptEl.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
+      document.body.appendChild(scriptEl);
+    }
+
+    function syncScrollTopBtn() {
+      const btn = document.getElementById('scrollTopBtn');
+      if (!btn) return;
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      btn.classList.toggle('visible', y > 300);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach((sec) => sec.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        syncScrollTopBtn();
+      });
+    });
+
+    document.getElementById('scrollTopBtn').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    window.addEventListener('scroll', syncScrollTopBtn, { passive: true });
+
+    document.getElementById('connectBtn').addEventListener('click', () => {
+      fetchSheetViaJsonp(document.getElementById('gasUrlInput').value);
+    });
+
+    document.getElementById('resetDefaultUrlBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('gasUrlInput').value = DEFAULT_GAS_WEB_APP_URL;
+      fetchSheetViaJsonp(DEFAULT_GAS_WEB_APP_URL);
+    });
+
+    document.getElementById('deviceKeywordInput').addEventListener('input', renderDeviceSearch);
+    document.getElementById('feeFilterSelect').addEventListener('change', renderDeviceSearch);
+    document.getElementById('resetDeviceBtn').addEventListener('click', () => {
+      document.getElementById('deviceKeywordInput').value = '';
+      document.getElementById('feeFilterSelect').value = '';
+      renderDeviceSearch();
+    });
+
+    document.getElementById('bestFeeSelect').addEventListener('change', () => {
+      populateTermOptions('');
+      populatePlanTypeOptions('');
+      renderBestDeals();
+    });
+    document.getElementById('bestTermSelect').addEventListener('change', () => {
+      populatePlanTypeOptions(document.getElementById('planTypeSelect').value);
+      renderBestDeals();
+    });
+    document.getElementById('planTypeSelect').addEventListener('change', renderBestDeals);
+    document.getElementById('brandFilterSelect').addEventListener('change', renderBestDeals);
+    document.getElementById('sortModeSelect').addEventListener('change', renderBestDeals);
+    document.getElementById('resetBestBtn').addEventListener('click', () => {
+      document.getElementById('bestFeeSelect').value = '';
+      populateTermOptions('');
+      populatePlanTypeOptions('');
+      document.getElementById('brandFilterSelect').value = '';
+      document.getElementById('sortModeSelect').value = 'spreadDesc';
+      renderBestDeals();
+    });
+
+    document.getElementById('sheet2FeeKeyword').addEventListener('input', renderSheet2Summary);
+    document.getElementById('sheet2OnlyNonEmpty').addEventListener('change', renderSheet2Summary);
+    document.getElementById('resetSheet2Btn').addEventListener('click', () => {
+      document.getElementById('sheet2FeeKeyword').value = '';
+      document.getElementById('sheet2OnlyNonEmpty').checked = true;
+      renderSheet2Summary();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedUrl = localStorage.getItem(STORAGE_KEY) || '';
+      const startUrl = savedUrl || DEFAULT_GAS_WEB_APP_URL;
+      document.getElementById('gasUrlInput').value = startUrl;
+      fetchSheetViaJsonp(startUrl);
+      syncScrollTopBtn();
+    });
+  </script>
+</body>
+</html>
